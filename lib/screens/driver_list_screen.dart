@@ -1,6 +1,11 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../db/backup_download_stub.dart'
+    if (dart.library.js_interop) '../db/backup_download_web.dart';
 import '../db/database_helper.dart';
 import '../models/driver.dart';
 import 'driver_form_screen.dart';
@@ -80,11 +85,43 @@ class _DriverListScreenState extends State<DriverListScreen> {
     setState(() => _drivers.removeWhere((d) => d.id == driver.id));
   }
 
+  Future<void> _downloadBackup() async {
+    try {
+      final drivers = await DatabaseHelper.instance.getDrivers();
+      if (!mounted) return;
+      if (drivers.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Пока нет записей для выгрузки')),
+        );
+        return;
+      }
+
+      final json = const JsonEncoder.withIndent('  ').convert(
+        drivers.map((driver) => driver.toMap()).toList(),
+      );
+      final date = DateFormat('yyyy-MM-dd_HH-mm-ss').format(DateTime.now());
+      downloadBackup(json, 'drivers-backup-$date.json');
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Не удалось скачать резервную копию')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Водители'),
+        actions: [
+          if (kIsWeb)
+            IconButton(
+              onPressed: _downloadBackup,
+              icon: const Icon(Icons.download_outlined),
+              tooltip: 'Скачать резервную копию',
+            ),
+        ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(28),
           child: Padding(
