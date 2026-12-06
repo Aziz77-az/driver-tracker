@@ -5,10 +5,14 @@ class Driver {
   final String passport;
   final String truckPlate;
   final String truckModel;
+  final String sts;
   final String status; // 'idle' | 'enroute'
   final String routeFrom;
   final String routeTo;
+  final String paidAmount;
   final String updatedAt;
+
+  bool get isPaid => paidAmount.isNotEmpty;
 
   const Driver({
     this.id,
@@ -17,9 +21,11 @@ class Driver {
     required this.passport,
     required this.truckPlate,
     required this.truckModel,
+    this.sts = '',
     this.status = 'idle',
     this.routeFrom = '',
     this.routeTo = '',
+    this.paidAmount = '',
     required this.updatedAt,
   });
 
@@ -30,9 +36,11 @@ class Driver {
     String? passport,
     String? truckPlate,
     String? truckModel,
+    String? sts,
     String? status,
     String? routeFrom,
     String? routeTo,
+    String? paidAmount,
     String? updatedAt,
   }) {
     return Driver(
@@ -42,9 +50,11 @@ class Driver {
       passport: passport ?? this.passport,
       truckPlate: truckPlate ?? this.truckPlate,
       truckModel: truckModel ?? this.truckModel,
+      sts: sts ?? this.sts,
       status: status ?? this.status,
       routeFrom: routeFrom ?? this.routeFrom,
       routeTo: routeTo ?? this.routeTo,
+      paidAmount: paidAmount ?? this.paidAmount,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -57,9 +67,11 @@ class Driver {
       'passport': passport,
       'truck_plate': truckPlate,
       'truck_model': truckModel,
+      'sts': sts,
       'status': status,
       'route_from': routeFrom,
       'route_to': routeTo,
+      'paid_amount': paidAmount,
       'updated_at': updatedAt,
     };
   }
@@ -72,9 +84,11 @@ class Driver {
       passport: map['passport'] as String,
       truckPlate: map['truck_plate'] as String,
       truckModel: map['truck_model'] as String,
+      sts: map['sts'] as String? ?? '',
       status: map['status'] as String,
       routeFrom: map['route_from'] as String? ?? '',
       routeTo: map['route_to'] as String? ?? '',
+      paidAmount: map['paid_amount'] as String? ?? '',
       updatedAt: map['updated_at'] as String,
     );
   }

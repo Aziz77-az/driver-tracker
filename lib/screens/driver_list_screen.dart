@@ -49,6 +49,7 @@ class _DriverListScreenState extends State<DriverListScreen> {
       initialStatus: driver.status,
       initialFrom: driver.routeFrom,
       initialTo: driver.routeTo,
+      initialPaidAmount: driver.paidAmount,
     );
     if (result == null) return;
 
@@ -56,6 +57,7 @@ class _DriverListScreenState extends State<DriverListScreen> {
       status: result.status,
       routeFrom: result.routeFrom,
       routeTo: result.routeTo,
+      paidAmount: result.paidAmount,
       updatedAt: DateTime.now().toIso8601String(),
     );
     await DatabaseHelper.instance.updateDriver(updated);
@@ -284,6 +286,23 @@ class _DriverCard extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
+              const SizedBox(height: 4),
+              Chip(
+                avatar: Icon(
+                  driver.isPaid ? Icons.check_circle_outline : Icons.schedule,
+                  size: 16,
+                ),
+                label: Text(
+                  driver.isPaid
+                      ? 'Оплачено · ${driver.paidAmount.replaceAll('.', ',')}'
+                      : 'Не оплачено',
+                ),
+                backgroundColor: driver.isPaid
+                    ? Colors.green.withValues(alpha: 0.10)
+                    : null,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               const SizedBox(height: 6),
               Text(

@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 
+import 'payment_fields.dart';
+
 class StatusResult {
   final String status;
   final String routeFrom;
   final String routeTo;
+  final String? paidAmount;
 
-  StatusResult({required this.status, required this.routeFrom, required this.routeTo});
+  const StatusResult({
+    required this.status,
+    required this.routeFrom,
+    required this.routeTo,
+    this.paidAmount,
+  });
 }
 
 Future<StatusResult?> showStatusSheet(
@@ -13,10 +21,12 @@ Future<StatusResult?> showStatusSheet(
   required String initialStatus,
   required String initialFrom,
   required String initialTo,
+  required String initialPaidAmount,
 }) {
   return showModalBottomSheet<StatusResult>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
@@ -24,6 +34,7 @@ Future<StatusResult?> showStatusSheet(
       initialStatus: initialStatus,
       initialFrom: initialFrom,
       initialTo: initialTo,
+      initialPaidAmount: initialPaidAmount,
     ),
   );
 }
@@ -32,11 +43,13 @@ class _StatusSheetContent extends StatefulWidget {
   final String initialStatus;
   final String initialFrom;
   final String initialTo;
+  final String initialPaidAmount;
 
   const _StatusSheetContent({
     required this.initialStatus,
     required this.initialFrom,
     required this.initialTo,
+    required this.initialPaidAmount,
   });
 
   @override
@@ -44,79 +57,123 @@ class _StatusSheetContent extends StatefulWidget {
 }
 
 class _StatusSheetContentState extends State<_StatusSheetContent> {
+  final _formKey = GlobalKey<FormState>();
   late String _status;
+  bool? _isPaid;
+  bool _showPaymentError = false;
   late final TextEditingController _fromController;
   late final TextEditingController _toController;
+  late final TextEditingController _paidAmountController;
 
   @override
   void initState() {
     super.initState();
     _status = widget.initialStatus;
+    if (_status == 'enroute') {
+      _isPaid = widget.initialPaidAmount.isNotEmpty;
+    }
     _fromController = TextEditingController(text: widget.initialFrom);
     _toController = TextEditingController(text: widget.initialTo);
+    _paidAmountController = TextEditingController(
+      text: _status == 'enroute'
+          ? widget.initialPaidAmount.replaceAll('.', ',')
+          : '',
+    );
   }
 
   @override
   void dispose() {
     _fromController.dispose();
     _toController.dispose();
+    _paidAmountController.dispose();
     super.dispose();
+  }
+
+  void _save() {
+    final enroute = _status == 'enroute';
+    if (enroute && _isPaid == null) {
+      setState(() => _showPaymentError = true);
+      return;
+    }
+    if (!_formKey.currentState!.validate()) return;
+
+    Navigator.of(context).pop(
+      StatusResult(
+        status: _status,
+        routeFrom: enroute ? _fromController.text.trim() : '',
+        routeTo: enroute ? _toController.text.trim() : '',
+        paidAmount: enroute
+            ? PaymentFields.savedAmount(_isPaid, _paidAmountController)
+            : null,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+    final theme = Theme.of(context);
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            20,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Статус водителя', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 16),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'idle', label: Text('Простой')),
-              ButtonSegment(value: 'enroute', label: Text('В пути')),
-            ],
-            selected: {_status},
-            onSelectionChanged: (selection) {
-              setState(() => _status = selection.first);
-            },
-          ),
-          if (_status == 'enroute') ...[
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Статус водителя', style: theme.textTheme.titleLarge),
             const SizedBox(height: 16),
-            TextField(
-              controller: _fromController,
-              decoration: const InputDecoration(labelText: 'Откуда', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _toController,
-              decoration: const InputDecoration(labelText: 'Куда', border: OutlineInputBorder()),
-            ),
-          ],
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: () {
-                Navigator.of(context).pop(
-                  StatusResult(
-                    status: _status,
-                    routeFrom: _status == 'enroute' ? _fromController.text.trim() : '',
-                    routeTo: _status == 'enroute' ? _toController.text.trim() : '',
-                  ),
-                );
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'idle', label: Text('Простой')),
+                ButtonSegment(value: 'enroute', label: Text('В пути')),
+              ],
+              selected: {_status},
+              onSelectionChanged: (selection) {
+                setState(() => _status = selection.single);
               },
-              child: const Text('Сохранить'),
             ),
-          ),
-        ],
+            if (_status == 'enroute') ...[
+              const SizedBox(height: 16),
+              TextField(
+                controller: _fromController,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Откуда',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _toController,
+                decoration: const InputDecoration(
+                  labelText: 'Куда',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              PaymentFields(
+                isPaid: _isPaid,
+                amountController: _paidAmountController,
+                showSelectionError: _showPaymentError,
+                onChanged: (isPaid) {
+                  setState(() {
+                    _isPaid = isPaid;
+                    _showPaymentError = false;
+                  });
+                },
+              ),
+            ],
+            const SizedBox(height: 16),
+            FilledButton(onPressed: _save, child: const Text('Сохранить')),
+          ],
+        ),
       ),
     );
   }
