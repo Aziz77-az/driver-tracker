@@ -49,7 +49,8 @@ class _DriverListScreenState extends State<DriverListScreen> {
       initialStatus: driver.status,
       initialFrom: driver.routeFrom,
       initialTo: driver.routeTo,
-      initialPaidAmount: driver.paidAmount,
+      initialPaymentAmount: driver.paymentAmount,
+      initialIsPaid: driver.isPaid,
     );
     if (result == null) return;
 
@@ -58,6 +59,7 @@ class _DriverListScreenState extends State<DriverListScreen> {
       routeFrom: result.routeFrom,
       routeTo: result.routeTo,
       paidAmount: result.paidAmount,
+      dueAmount: result.dueAmount,
       updatedAt: DateTime.now().toIso8601String(),
     );
     await DatabaseHelper.instance.updateDriver(updated);
@@ -219,6 +221,9 @@ class _DriverCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isEnroute = driver.status == 'enroute';
+    final hasDebt = !driver.isPaid && driver.dueAmount.isNotEmpty;
+    final colors = Theme.of(context).colorScheme;
+    final paymentAmount = driver.paymentAmount.replaceAll('.', ',');
     final statusColor = isEnroute ? Colors.blue : Colors.orange;
     final statusLabel = isEnroute
         ? 'В пути: ${driver.routeFrom.isEmpty ? '?' : driver.routeFrom} → ${driver.routeTo.isEmpty ? '?' : driver.routeTo}'
@@ -290,17 +295,25 @@ class _DriverCard extends StatelessWidget {
               const SizedBox(height: 4),
               Chip(
                 avatar: Icon(
-                  driver.isPaid ? Icons.check_circle_outline : Icons.schedule,
+                  driver.isPaid
+                      ? Icons.check_circle_outline
+                      : Icons.schedule,
                   size: 16,
+                  color: hasDebt ? colors.error : null,
                 ),
                 label: Text(
                   driver.isPaid
-                      ? 'Оплачено · ${driver.paidAmount.replaceAll('.', ',')}'
-                      : 'Не оплачено',
+                      ? 'Оплачено · $paymentAmount'
+                      : hasDebt
+                          ? 'Должен · $paymentAmount'
+                          : 'Не оплачено',
                 ),
+                labelStyle: hasDebt ? TextStyle(color: colors.error) : null,
                 backgroundColor: driver.isPaid
                     ? Colors.green.withValues(alpha: 0.10)
-                    : null,
+                    : hasDebt
+                        ? colors.errorContainer
+                        : null,
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),

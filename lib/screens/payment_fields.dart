@@ -14,12 +14,13 @@ class PaymentFields extends StatelessWidget {
     this.showSelectionError = false,
   });
 
-  static String savedAmount(bool? isPaid, TextEditingController controller) {
-    return isPaid == true ? controller.text.trim().replaceAll(',', '.') : '';
+  static String savedAmount(TextEditingController controller) {
+    return controller.text.trim().replaceAll(',', '.');
   }
 
   String? _validatePaidAmount(String? value) {
     final amount = value?.trim() ?? '';
+    if (amount.isEmpty && isPaid != true) return null;
     if (!RegExp(r'^\d+([.,]\d{1,2})?$').hasMatch(amount) ||
         !RegExp(r'[1-9]').hasMatch(amount)) {
       return 'Введите сумму больше нуля, до двух знаков после запятой';
@@ -51,14 +52,15 @@ class PaymentFields extends StatelessWidget {
               color: theme.colorScheme.error,
             ),
           ),
-        if (isPaid == true) ...[
+        if (isPaid != null) ...[
           const SizedBox(height: 12),
           TextFormField(
             controller: amountController,
-            decoration: const InputDecoration(
-              labelText: 'Сумма оплаты',
+            decoration: InputDecoration(
+              labelText: isPaid == true ? 'Сумма оплаты' : 'Сумма долга',
+              helperText: isPaid == false ? 'Можно указать позже' : null,
               hintText: 'Например, 1500,50',
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
               errorMaxLines: 2,
             ),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),

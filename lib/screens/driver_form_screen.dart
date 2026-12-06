@@ -41,7 +41,7 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
     );
     _stsController = TextEditingController(text: d?.sts ?? '');
     _paidAmountController = TextEditingController(
-      text: d?.paidAmount.replaceAll('.', ',') ?? '',
+      text: d?.paymentAmount.replaceAll('.', ',') ?? '',
     );
     _isPaid = d?.isPaid ?? false;
   }
@@ -65,6 +65,7 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
     final now = DateTime.now().toIso8601String();
 
     if (_isEditing) {
+      final amount = PaymentFields.savedAmount(_paidAmountController);
       final updated = widget.driver!.copyWith(
         fullName: fullName,
         driverNumber: _driverNumberController.text.trim(),
@@ -72,7 +73,8 @@ class _DriverFormScreenState extends State<DriverFormScreen> {
         truckPlate: truckPlate,
         truckModel: truckModel,
         sts: sts,
-        paidAmount: PaymentFields.savedAmount(_isPaid, _paidAmountController),
+        paidAmount: _isPaid ? amount : '',
+        dueAmount: _isPaid ? '' : amount,
         updatedAt: now,
       );
       await DatabaseHelper.instance.updateDriver(updated);

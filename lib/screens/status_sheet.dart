@@ -7,12 +7,14 @@ class StatusResult {
   final String routeFrom;
   final String routeTo;
   final String? paidAmount;
+  final String? dueAmount;
 
   const StatusResult({
     required this.status,
     required this.routeFrom,
     required this.routeTo,
     this.paidAmount,
+    this.dueAmount,
   });
 }
 
@@ -21,7 +23,8 @@ Future<StatusResult?> showStatusSheet(
   required String initialStatus,
   required String initialFrom,
   required String initialTo,
-  required String initialPaidAmount,
+  required String initialPaymentAmount,
+  required bool initialIsPaid,
 }) {
   return showModalBottomSheet<StatusResult>(
     context: context,
@@ -34,7 +37,8 @@ Future<StatusResult?> showStatusSheet(
       initialStatus: initialStatus,
       initialFrom: initialFrom,
       initialTo: initialTo,
-      initialPaidAmount: initialPaidAmount,
+      initialPaymentAmount: initialPaymentAmount,
+      initialIsPaid: initialIsPaid,
     ),
   );
 }
@@ -43,13 +47,15 @@ class _StatusSheetContent extends StatefulWidget {
   final String initialStatus;
   final String initialFrom;
   final String initialTo;
-  final String initialPaidAmount;
+  final String initialPaymentAmount;
+  final bool initialIsPaid;
 
   const _StatusSheetContent({
     required this.initialStatus,
     required this.initialFrom,
     required this.initialTo,
-    required this.initialPaidAmount,
+    required this.initialPaymentAmount,
+    required this.initialIsPaid,
   });
 
   @override
@@ -70,13 +76,13 @@ class _StatusSheetContentState extends State<_StatusSheetContent> {
     super.initState();
     _status = widget.initialStatus;
     if (_status == 'enroute') {
-      _isPaid = widget.initialPaidAmount.isNotEmpty;
+      _isPaid = widget.initialIsPaid;
     }
     _fromController = TextEditingController(text: widget.initialFrom);
     _toController = TextEditingController(text: widget.initialTo);
     _paidAmountController = TextEditingController(
       text: _status == 'enroute'
-          ? widget.initialPaidAmount.replaceAll('.', ',')
+          ? widget.initialPaymentAmount.replaceAll('.', ',')
           : '',
     );
   }
@@ -97,14 +103,14 @@ class _StatusSheetContentState extends State<_StatusSheetContent> {
     }
     if (!_formKey.currentState!.validate()) return;
 
+    final amount = PaymentFields.savedAmount(_paidAmountController);
     Navigator.of(context).pop(
       StatusResult(
         status: _status,
         routeFrom: enroute ? _fromController.text.trim() : '',
         routeTo: enroute ? _toController.text.trim() : '',
-        paidAmount: enroute
-            ? PaymentFields.savedAmount(_isPaid, _paidAmountController)
-            : null,
+        paidAmount: enroute ? (_isPaid == true ? amount : '') : null,
+        dueAmount: enroute ? (_isPaid == false ? amount : '') : null,
       ),
     );
   }

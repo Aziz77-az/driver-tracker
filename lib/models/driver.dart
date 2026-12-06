@@ -10,9 +10,11 @@ class Driver {
   final String routeFrom;
   final String routeTo;
   final String paidAmount;
+  final String dueAmount;
   final String updatedAt;
 
   bool get isPaid => paidAmount.isNotEmpty;
+  String get paymentAmount => isPaid ? paidAmount : dueAmount;
 
   const Driver({
     this.id,
@@ -26,6 +28,7 @@ class Driver {
     this.routeFrom = '',
     this.routeTo = '',
     this.paidAmount = '',
+    this.dueAmount = '',
     required this.updatedAt,
   });
 
@@ -41,6 +44,7 @@ class Driver {
     String? routeFrom,
     String? routeTo,
     String? paidAmount,
+    String? dueAmount,
     String? updatedAt,
   }) {
     return Driver(
@@ -55,6 +59,7 @@ class Driver {
       routeFrom: routeFrom ?? this.routeFrom,
       routeTo: routeTo ?? this.routeTo,
       paidAmount: paidAmount ?? this.paidAmount,
+      dueAmount: dueAmount ?? this.dueAmount,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -72,6 +77,7 @@ class Driver {
       'route_from': routeFrom,
       'route_to': routeTo,
       'paid_amount': paidAmount,
+      'due_amount': dueAmount,
       'updated_at': updatedAt,
     };
   }
@@ -89,6 +95,7 @@ class Driver {
       routeFrom: map['route_from'] as String? ?? '',
       routeTo: map['route_to'] as String? ?? '',
       paidAmount: map['paid_amount'] as String? ?? '',
+      dueAmount: map['due_amount'] as String? ?? '',
       updatedAt: map['updated_at'] as String,
     );
   }
